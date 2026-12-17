@@ -25,6 +25,20 @@ The intended application is a local Linux desktop app using Python and PySide6/Q
 - Destructive maintenance is a separate, opt-in capability and is not specified for implementation yet.
 - Credentials must be stored through the operating system's secret service, never as plaintext.
 
+## Development setup
+
+The project targets Python 3.12 and uses [uv](https://docs.astral.sh/uv/) for dependency management.
+
+```sh
+uv sync --locked
+```
+
+This creates a local `.venv/` and installs the locked runtime and development dependencies. Re-run `uv lock` after editing dependency ranges in `pyproject.toml`, then verify the lockfile with:
+
+```sh
+uv lock --check
+```
+
 ## Documentation
 
 Start with [AGENTS.md](AGENTS.md), then:

@@ -47,3 +47,41 @@ Cleaning and maintenance are separate from synchronization. No destructive clean
 
 ## Current project status
 The repository foundation is being documented. No application architecture or dependency setup should be assumed to exist until Milestone 0 audits the repository and environment.
+
+
+## GitHub issue, branch, commit, and pull request workflow
+
+For every implementation task, follow this workflow unless the project owner explicitly instructs otherwise:
+
+1. **Create one GitHub issue first.** Describe the problem or objective, exact scope, acceptance criteria, and out-of-scope items. Keep unrelated work in separate issues.
+2. **Start from the latest `dev`.** Fetch the latest repository state and create a task branch from the latest `dev` only after the issue exists. Never work directly on `dev` or `main`.
+3. **Name the branch consistently:**
+   - `feature/issue-<number>-<short-description>`
+   - `fix/issue-<number>-<short-description>`
+   - `docs/issue-<number>-<short-description>`
+   - `test/issue-<number>-<short-description>`
+   - `refactor/issue-<number>-<short-description>`
+4. **Implement incrementally.** Follow the approved issue scope, inspect before editing, and complete the task in small, verifiable steps. Ask the project owner before materially expanding scope or making an unresolved architectural decision.
+5. **Verify the work.** Run the relevant tests, lint, and type checks available in the repository. Do not hide or bypass failures. Review the complete diff for scope, regressions, secrets, and unsafe database operations.
+6. **Commit meaningful units of work.** Use clear commit messages and reference the issue number where practical. Do not include unrelated changes.
+7. **Push the task branch** after verification.
+8. **Create a Pull Request targeting `dev`.** Link the issue (for example, `Closes #<number>` when the PR should close that issue after merge). Include a summary, implementation details, verification results, and known limitations or risks.
+9. **Stop after creating the PR.** Report the issue, branch, commits, checks, and PR URL to the project owner. The project owner reviews and merges the PR.
+
+### Authority and restrictions
+
+- The agent's responsibility ends at creating the Pull Request and reporting its status.
+- **The agent must never merge a Pull Request**, enable auto-merge, or otherwise cause a PR to merge.
+- Do not push directly to `dev` or `main`.
+- Do not delete task branches or close issues manually unless the project owner explicitly authorizes it.
+- Do not claim a task is completed and integrated before the project owner merges the PR.
+- If GitHub permissions, branch protection, failing checks, or conflicts prevent progress, stop at the safe point and report the exact blocker. Do not bypass repository protections.
+
+### Audit-only tasks
+
+Audit, diagnostic, and planning tasks are not implementation tasks:
+
+- Do not modify repository files during an audit-only task.
+- An issue may be created to track the audit when appropriate, but do not create an implementation branch or Pull Request if the audit produces no repository changes.
+- Report findings with evidence, severity or impact, and recommendations.
+- If implementation is needed, obtain approval and create a separate implementation issue before changing files.

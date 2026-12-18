@@ -23,6 +23,12 @@ def test_bootstrap_prepares_logging_and_local_metadata(temp_home: Path) -> None:
         connect_args={"check_same_thread": False},
     )
     try:
-        assert set(inspect(engine).get_table_names()) == {"alembic_version", "app_settings"}
+        assert set(inspect(engine).get_table_names()) == {
+            "alembic_version",
+            "app_settings",
+            "connection_profiles",
+            "secret_references",
+        }
     finally:
         engine.dispose()
+        context.engine.dispose()

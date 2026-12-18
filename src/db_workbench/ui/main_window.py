@@ -4,24 +4,26 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QCloseEvent
 from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QVBoxLayout, QWidget
 
 from ..config import APP_DISPLAY_NAME, APP_VERSION
+from .profiles_page import ProfilesPage
 
 if TYPE_CHECKING:
     from ..app import AppContext
 
 
 class MainWindow(QMainWindow):
-    """Application shell showing startup state and navigation placeholders."""
+    """Application shell hosting the connection-profile workspace."""
 
     def __init__(self, context: AppContext, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._context = context
 
         self.setWindowTitle(f"{APP_DISPLAY_NAME} {APP_VERSION}")
-        self.resize(900, 600)
+        self.resize(1100, 760)
+        self._profiles_page = ProfilesPage(context.profiles, self)
         self._build_central_widget()
         self._build_menu()
         self._build_status()
@@ -31,13 +33,11 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(central)
 
         title = QLabel(f"{APP_DISPLAY_NAME} {APP_VERSION}", central)
-        description = QLabel("Desktop foundation ready.", central)
         secret_storage = QLabel(self._secret_storage_text(), central)
 
         layout.addWidget(title)
-        layout.addWidget(description)
         layout.addWidget(secret_storage)
-        layout.addStretch(1)
+        layout.addWidget(self._profiles_page, stretch=1)
 
         self.setCentralWidget(central)
 
@@ -73,6 +73,10 @@ class MainWindow(QMainWindow):
             f"About {APP_DISPLAY_NAME}",
             f"{APP_DISPLAY_NAME} {APP_VERSION}\n\nLocal PostgreSQL workbench desktop foundation.",
         )
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self._profiles_page.shutdown()
+        super().closeEvent(event)
 
     def _exit(self) -> None:
         self.close()

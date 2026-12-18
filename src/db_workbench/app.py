@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtWidgets import QApplication, QMessageBox
+from sqlalchemy import Engine
 
 from .config import (
     APP_DIRECTORY_NAME,
@@ -15,7 +16,9 @@ from .config import (
     APP_VERSION,
     DEFAULT_LOG_LEVEL,
 )
-from .infrastructure.local_db import initialize_local_database
+from .infrastructure.local_db import create_local_engine, initialize_local_database
+from .infrastructure.profile_repository import ProfileRepository
+from .infrastructure.profile_service import ProfileService
 from .infrastructure.secrets import KeyringSecretStore, SecretStore
 from .logging_setup import configure_logging
 from .paths import AppPaths, ensure_app_directories, resolve_app_paths
@@ -31,6 +34,8 @@ class AppContext:
     paths: AppPaths
     database_path: Path
     secret_store: SecretStore
+    profiles: ProfileService
+    engine: Engine
 
 
 def bootstrap() -> AppContext:
@@ -39,7 +44,9 @@ def bootstrap() -> AppContext:
     paths = ensure_app_directories(resolve_app_paths())
     configure_logging(paths, DEFAULT_LOG_LEVEL)
     database_path = initialize_local_database(paths)
+    engine = create_local_engine(database_path)
     secret_store = KeyringSecretStore()
+    profiles = ProfileService(ProfileRepository(engine), secret_store)
     if not secret_store.is_available():
         logger.warning("Secure secret storage is unavailable; secret operations are disabled.")
     logger.info("Starting %s %s", APP_DISPLAY_NAME, APP_VERSION)
@@ -47,6 +54,8 @@ def bootstrap() -> AppContext:
         paths=paths,
         database_path=database_path,
         secret_store=secret_store,
+        profiles=profiles,
+        engine=engine,
     )
 
 
@@ -70,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
 
-    window = MainWindow(context)
-    window.show()
-    return application.exec()
+    try:
+        window = MainWindow(context)
+        window.show()
+        return application.exec()
+    finally:
+        context.engine.dispose()

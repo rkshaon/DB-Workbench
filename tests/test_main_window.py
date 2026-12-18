@@ -48,7 +48,7 @@ def test_main_window_shows_startup_state(
     label_texts = {label.text() for label in window.centralWidget().findChildren(QLabel)}
 
     assert window.windowTitle() == "DB Workbench 0.1.0"
-    assert "Desktop foundation ready." in label_texts
+    assert "Connection profiles" in label_texts
     assert window.statusBar().currentMessage() in {
         "Ready",
         "Secure secret storage unavailable; secret operations are disabled.",
@@ -70,6 +70,8 @@ def test_main_window_reports_unavailable_secret_storage(
         paths=context.paths,
         database_path=context.database_path,
         secret_store=UnavailableSecretStore(),
+        profiles=context.profiles,
+        engine=context.engine,
     )
     window = MainWindow(context)
     qtbot.addWidget(window)

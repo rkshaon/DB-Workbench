@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import logging
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from .config import APP_DISPLAY_NAME, APP_VERSION, DEFAULT_LOG_LEVEL
+from PySide6.QtWidgets import QApplication, QMessageBox
+
+from .config import (
+    APP_DIRECTORY_NAME,
+    APP_DISPLAY_NAME,
+    APP_VERSION,
+    DEFAULT_LOG_LEVEL,
+)
 from .infrastructure.local_db import initialize_local_database
 from .infrastructure.secrets import KeyringSecretStore, SecretStore
 from .logging_setup import configure_logging
 from .paths import AppPaths, ensure_app_directories, resolve_app_paths
+from .ui.main_window import MainWindow
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +50,26 @@ def bootstrap() -> AppContext:
     )
 
 
-def main() -> int:
-    """Run the current application bootstrap."""
+def main(argv: list[str] | None = None) -> int:
+    """Run the desktop application shell."""
 
-    bootstrap()
-    logger.info("Stopped %s %s", APP_DISPLAY_NAME, APP_VERSION)
-    return 0
+    application = QApplication(argv if argv is not None else sys.argv)
+    application.setApplicationName(APP_DIRECTORY_NAME)
+    application.setApplicationDisplayName(APP_DISPLAY_NAME)
+    application.setApplicationVersion(APP_VERSION)
+    application.setOrganizationName(APP_DISPLAY_NAME)
+
+    try:
+        context = bootstrap()
+    except Exception:
+        logger.exception("Application startup failed")
+        QMessageBox.critical(
+            None,
+            APP_DISPLAY_NAME,
+            "Startup failed. See the application log for details.",
+        )
+        return 1
+
+    window = MainWindow(context)
+    window.show()
+    return application.exec()

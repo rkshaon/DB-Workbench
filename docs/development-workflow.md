@@ -21,6 +21,20 @@ For every milestone:
 ## Branching
 Use a dedicated feature/docs branch rather than making unreviewed changes on the default development branch. Use descriptive branch names and focused commits. Do not force-push or rewrite shared history.
 
+## Verification commands
+The current Python tooling is managed with uv. Before reporting a task complete, run the relevant commands:
+
+```sh
+uv lock --check
+uv sync --locked
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen mypy src
+uv run --frozen pytest
+```
+
+Qt tests run with `QT_QPA_PLATFORM=offscreen` in CI. PostgreSQL integration tests must use disposable test databases and must never run against production databases.
+
 ## Reports
 Every task report should include:
 - Scope completed.

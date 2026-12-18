@@ -16,6 +16,7 @@ def test_bootstrap_prepares_logging_and_local_metadata(temp_home: Path) -> None:
     assert log_file.is_file()
     assert "Starting DB Workbench" in log_file.read_text(encoding="utf-8")
     assert context.database_path.is_file()
+    assert context.secret_store.status().backend
 
     engine = create_engine(
         f"sqlite:///{context.database_path}",

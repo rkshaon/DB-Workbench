@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QSplitter,
@@ -17,8 +18,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..domain.profiles import ConnectionProfile, ProfileRole
+from ..domain.schema_apply import SchemaApplyResult
 from ..domain.schema_comparison import SchemaComparison, SchemaDifference
 from ..infrastructure.profile_service import ProfileService
+from ..infrastructure.schema_apply import apply_schema_changes
 from ..infrastructure.schema_compare import compare_profiles
 from .metadata_worker import MetadataTask
 
@@ -37,6 +40,9 @@ class SchemaComparisonPage(QWidget):
         self._target_combo = QComboBox(self)
         self._compare_button = QPushButton("Compare schemas", self)
         self._compare_button.clicked.connect(self.compare)
+        self._apply_button = QPushButton("Apply approved plan", self)
+        self._apply_button.clicked.connect(self.apply)
+        self._apply_button.setEnabled(False)
         self._status_label = QLabel("Select source and target profiles.", self)
         self._fingerprint_label = QLabel("Plan fingerprint: —", self)
 
@@ -55,6 +61,7 @@ class SchemaComparisonPage(QWidget):
         controls.addWidget(QLabel("Target", self))
         controls.addWidget(self._target_combo, stretch=1)
         controls.addWidget(self._compare_button)
+        controls.addWidget(self._apply_button)
 
         splitter = QSplitter(Qt.Orientation.Horizontal, self)
         splitter.addWidget(self._differences)
@@ -92,6 +99,7 @@ class SchemaComparisonPage(QWidget):
 
         self._status_label.setText(f"Comparing {source.display_name} → {target.display_name}...")
         self._compare_button.setEnabled(False)
+        self._apply_button.setEnabled(False)
         task = MetadataTask(
             lambda: compare_profiles(
                 source,
@@ -101,6 +109,56 @@ class SchemaComparisonPage(QWidget):
             )
         )
         task.signals.succeeded.connect(self._show_comparison)
+        task.signals.failed.connect(self._show_error)
+        task.signals.finished.connect(self._compare_finished)
+        self._thread_pool.start(task)
+
+    def apply(self) -> None:
+        source = self._selected_profile(self._source_combo)
+        target = self._selected_profile(self._target_combo)
+        comparison = self._comparison
+        if source is None or target is None or comparison is None:
+            self._status_label.setText("Compare a source and target before applying.")
+            return
+        if not comparison.operations:
+            self._status_label.setText("There are no approved operations to apply.")
+            return
+        if comparison.unsupported_differences:
+            self._status_label.setText(
+                "Unsupported differences remain; resolve them before applying."
+            )
+            return
+
+        actions = "\n".join(
+            f"{index + 1}. {operation.description}"
+            for index, operation in enumerate(comparison.operations)
+        )
+        answer = QMessageBox.question(
+            self,
+            "Apply approved schema plan",
+            "Apply the approved schema plan to the target below?\n\n"
+            f"Target: {target.display_name} [{target.role.value}]\n"
+            f"Database: {target.username}@{target.host}:{target.port}/{target.database}\n\n"
+            "Planned actions:\n"
+            f"{actions}\n\n"
+            "This executes DDL against the target. The source remains read-only.",
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        self._status_label.setText("Applying approved schema plan...")
+        self._compare_button.setEnabled(False)
+        self._apply_button.setEnabled(False)
+        task = MetadataTask(
+            lambda: apply_schema_changes(
+                source,
+                self._profiles.get_saved_password(source.id),
+                target,
+                self._profiles.get_saved_password(target.id),
+                comparison.fingerprint,
+            )
+        )
+        task.signals.succeeded.connect(self._show_apply_result)
         task.signals.failed.connect(self._show_error)
         task.signals.finished.connect(self._compare_finished)
         self._thread_pool.start(task)
@@ -147,6 +205,9 @@ class SchemaComparisonPage(QWidget):
         self._populate_differences(result.differences)
         self._plan.setPlainText(self._format_plan(result))
         self._unsupported.setPlainText(self._format_differences(result.unsupported_differences))
+        self._apply_button.setEnabled(
+            bool(result.operations) and not result.unsupported_differences
+        )
 
     def _populate_differences(self, differences: tuple[SchemaDifference, ...]) -> None:
         self._differences.clear()
@@ -188,5 +249,27 @@ class SchemaComparisonPage(QWidget):
         self._plan.clear()
         self._unsupported.setPlainText(error)
 
+    def _show_apply_result(self, result: object) -> None:
+        if not isinstance(result, SchemaApplyResult):
+            self._show_error("Unexpected schema application result")
+            return
+
+        if result.ok:
+            self._status_label.setText(
+                f"Applied {len(result.applied)} schema operation(s) to the target."
+            )
+            self._apply_button.setEnabled(False)
+            return
+
+        message = result.error or "Schema application failed"
+        if result.partial:
+            message = f"Partial application: {len(result.applied)} operation(s) applied. {message}"
+        self._show_error(message)
+
     def _compare_finished(self) -> None:
         self._compare_button.setEnabled(self._source_combo.count() > 0)
+        self._apply_button.setEnabled(
+            self._comparison is not None
+            and bool(self._comparison.operations)
+            and not self._comparison.unsupported_differences
+        )

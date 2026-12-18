@@ -38,8 +38,9 @@ def build_connection_engine(
     profile: ConnectionProfile,
     password: str | None,
     timeout: int = CONNECT_TIMEOUT_SECONDS,
+    read_only: bool = True,
 ) -> Engine:
-    """Build a read-only, non-pooled engine for one connection test."""
+    """Build a non-pooled engine for one read-only or approved write workflow."""
 
     url = URL.create(
         drivername="postgresql+psycopg",
@@ -50,15 +51,17 @@ def build_connection_engine(
         database=profile.database,
         query={"sslmode": profile.sslmode},
     )
+    connect_args: dict[str, object] = {
+        "connect_timeout": timeout,
+        "application_name": APPLICATION_NAME,
+    }
+    if read_only:
+        connect_args["options"] = "-c default_transaction_read_only=on"
 
     return create_engine(
         url,
         poolclass=NullPool,
-        connect_args={
-            "connect_timeout": timeout,
-            "application_name": APPLICATION_NAME,
-            "options": "-c default_transaction_read_only=on",
-        },
+        connect_args=connect_args,
     )
 
 

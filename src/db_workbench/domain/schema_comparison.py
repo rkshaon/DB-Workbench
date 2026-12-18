@@ -62,9 +62,11 @@ class ColumnSpec:
     ordinal_position: int
     data_type: str
     udt_name: str | None
+    formatted_type: str
     is_nullable: bool
     default: str | None
     is_generated: bool
+    generation_expression: str | None
     is_identity: bool
     identity_generation: str | None
 
@@ -161,9 +163,11 @@ def schema_spec_from_snapshot(snapshot: MetadataSnapshot) -> SchemaSpec:
                         ordinal_position=column.ordinal_position,
                         data_type=column.data_type,
                         udt_name=column.udt_name,
+                        formatted_type=column.formatted_type,
                         is_nullable=column.is_nullable,
                         default=column.default,
                         is_generated=column.is_generated,
+                        generation_expression=column.generation_expression,
                         is_identity=column.is_identity,
                         identity_generation=column.identity_generation,
                     )
@@ -249,28 +253,22 @@ def compare_schemas(
         object_path = f"{key[0]}.{key[1]}"
 
         if source_table is not None and target_table is None:
-            if source_table.kind != "table":
-                differences.append(
-                    SchemaDifference(
-                        kind=DifferenceKind.MISSING_TABLE,
-                        classification=DifferenceClassification.UNSUPPORTED,
-                        object_path=object_path,
-                        source_value=source_table.kind,
-                        target_value="missing",
-                        note="Only ordinary tables can be planned for creation.",
-                    )
+            safe, note = _missing_table_policy(source_table)
+            differences.append(
+                SchemaDifference(
+                    kind=DifferenceKind.MISSING_TABLE,
+                    classification=(
+                        DifferenceClassification.PLAN_SAFE
+                        if safe
+                        else DifferenceClassification.UNSUPPORTED
+                    ),
+                    object_path=object_path,
+                    source_value=source_table.kind,
+                    target_value="missing",
+                    note=note,
                 )
-            else:
-                differences.append(
-                    SchemaDifference(
-                        kind=DifferenceKind.MISSING_TABLE,
-                        classification=DifferenceClassification.PLAN_SAFE,
-                        object_path=object_path,
-                        source_value=source_table.kind,
-                        target_value="missing",
-                        note="Create missing table with reviewed columns.",
-                    )
-                )
+            )
+            if safe:
                 operations.append(
                     PlanOperation(
                         kind=PlanOperationKind.CREATE_TABLE,
@@ -513,6 +511,36 @@ def _compare_table_children(
             )
 
 
+def _missing_table_policy(table: TableSpec) -> tuple[bool, str]:
+    if table.kind != "table":
+        return False, "Only ordinary tables can be planned for creation."
+
+    if table.unsupported_notes:
+        return False, "Table has unsupported metadata notes."
+
+    for column in table.columns:
+        if column.is_generated or column.is_identity:
+            return False, "Generated and identity columns require manual review."
+        if column.data_type == "USER-DEFINED":
+            return False, "User-defined column types require manual review."
+        if column.default is not None and _is_volatile_default(column.default):
+            return False, "Volatile defaults require manual review."
+
+    for constraint in table.constraints:
+        if constraint.kind not in {"primary key", "unique"}:
+            return False, "Unsupported constraints require manual review."
+
+    for index in table.indexes:
+        if index.is_primary:
+            continue
+        if index.is_unique:
+            return False, "Unique indexes require manual review."
+        if index.method not in _SUPPORTED_INDEX_METHODS:
+            return False, f"Unsupported index method: {index.method}"
+
+    return True, "Create missing table with reviewed columns."
+
+
 def _missing_column_policy(column: ColumnSpec) -> tuple[bool, str]:
     if column.is_generated or column.is_identity:
         return False, "Generated and identity columns are not planned automatically."
@@ -547,12 +575,16 @@ def _column_mismatches(
 ) -> list[tuple[DifferenceKind, str, str, str]]:
     mismatches: list[tuple[DifferenceKind, str, str, str]] = []
 
-    if (source.data_type, source.udt_name) != (target.data_type, target.udt_name):
+    if (
+        source.data_type,
+        source.udt_name,
+        source.formatted_type,
+    ) != (target.data_type, target.udt_name, target.formatted_type):
         mismatches.append(
             (
                 DifferenceKind.COLUMN_TYPE_MISMATCH,
-                f"{source.data_type}/{source.udt_name}",
-                f"{target.data_type}/{target.udt_name}",
+                f"{source.data_type}/{source.udt_name}/{source.formatted_type}",
+                f"{target.data_type}/{target.udt_name}/{target.formatted_type}",
                 "Existing column types differ; manual review required.",
             )
         )
@@ -597,7 +629,7 @@ def _column_mismatches(
 
 def _column_value(column: ColumnSpec) -> str:
     return (
-        f"{column.data_type}/{column.udt_name}; "
+        f"{column.formatted_type or column.data_type}/{column.udt_name}; "
         f"nullable={column.is_nullable}; default={column.default}; "
         f"identity={column.is_identity}; generated={column.is_generated}"
     )
@@ -649,9 +681,11 @@ def _spec_dict(spec: SchemaSpec) -> dict[str, object]:
                         "ordinal_position": column.ordinal_position,
                         "data_type": column.data_type,
                         "udt_name": column.udt_name,
+                        "formatted_type": column.formatted_type,
                         "is_nullable": column.is_nullable,
                         "default": column.default,
                         "is_generated": column.is_generated,
+                        "generation_expression": column.generation_expression,
                         "is_identity": column.is_identity,
                         "identity_generation": column.identity_generation,
                     }

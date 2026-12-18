@@ -151,9 +151,15 @@ def build_snapshot(rows: CatalogRows) -> MetadataSnapshot:
                 ordinal_position=int(row["ordinal_position"]),
                 data_type=str(row["data_type"]),
                 udt_name=str(row["udt_name"]) if row.get("udt_name") is not None else None,
+                formatted_type=str(row.get("formatted_type") or row["data_type"]),
                 is_nullable=str(row["is_nullable"]).upper() == "YES",
                 default=str(row["default"]) if row.get("default") is not None else None,
                 is_generated=str(row["is_generated"]).upper() == "ALWAYS",
+                generation_expression=(
+                    str(row["generation_expression"])
+                    if row.get("generation_expression") is not None
+                    else None
+                ),
                 is_identity=str(row["is_identity"]).upper() == "YES",
                 identity_generation=(
                     str(row["identity_generation"])
@@ -318,14 +324,23 @@ def _fetch_catalog_rows(connection: Connection) -> CatalogRows:
         dict(row)
         for row in connection.execute(
             text(
-                "SELECT table_schema AS schema, table_name AS table, column_name AS name, "
-                "ordinal_position AS ordinal_position, data_type AS data_type, "
-                "udt_name AS udt_name, is_nullable AS is_nullable, column_default AS default, "
-                "is_generated AS is_generated, is_identity AS is_identity, "
-                "identity_generation AS identity_generation "
-                "FROM information_schema.columns "
-                "WHERE table_schema NOT LIKE 'pg_%' AND table_schema <> 'information_schema' "
-                "ORDER BY table_schema, table_name, ordinal_position"
+                "SELECT ic.table_schema AS schema, ic.table_name AS table, "
+                "ic.column_name AS name, ic.ordinal_position AS ordinal_position, "
+                "ic.data_type AS data_type, ic.udt_name AS udt_name, "
+                "format_type(a.atttypid, a.atttypmod) AS formatted_type, "
+                "ic.is_nullable AS is_nullable, ic.column_default AS default, "
+                "ic.is_generated AS is_generated, "
+                "ic.generation_expression AS generation_expression, "
+                "ic.is_identity AS is_identity, "
+                "ic.identity_generation AS identity_generation "
+                "FROM information_schema.columns ic "
+                "JOIN pg_namespace n ON n.nspname = ic.table_schema "
+                "JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = ic.table_name "
+                "JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = ic.column_name "
+                "WHERE ic.table_schema NOT LIKE 'pg_%' "
+                "AND ic.table_schema <> 'information_schema' "
+                "AND a.attnum > 0 "
+                "ORDER BY ic.table_schema, ic.table_name, ic.ordinal_position"
             )
         )
         .mappings()

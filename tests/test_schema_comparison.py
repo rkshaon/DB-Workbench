@@ -24,9 +24,11 @@ def _column(
         ordinal_position=1,
         data_type=data_type,
         udt_name="int4",
+        formatted_type=data_type,
         is_nullable=nullable,
         default=default,
         is_generated=generated,
+        generation_expression="1 + 1" if generated else None,
         is_identity=identity,
         identity_generation="ALWAYS" if identity else None,
     )

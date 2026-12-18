@@ -34,7 +34,12 @@ def test_run_migrations_creates_only_local_metadata_tables(tmp_path: Path) -> No
     finally:
         engine.dispose()
 
-    assert table_names == {"alembic_version", "app_settings"}
+    assert table_names == {
+        "alembic_version",
+        "app_settings",
+        "connection_profiles",
+        "secret_references",
+    }
 
 
 def test_app_settings_schema_is_persisted(tmp_path: Path) -> None:
@@ -48,6 +53,36 @@ def test_app_settings_schema_is_persisted(tmp_path: Path) -> None:
         engine.dispose()
 
     assert columns == {"key", "value", "updated_at"}
+
+
+def test_connection_profile_schema_contains_no_password_column(tmp_path: Path) -> None:
+    database_path = tmp_path / "data" / "db-workbench.sqlite3"
+    run_migrations(database_path)
+
+    engine = create_local_engine(database_path)
+    try:
+        profile_columns = {
+            column["name"] for column in inspect(engine).get_columns("connection_profiles")
+        }
+        secret_columns = {
+            column["name"] for column in inspect(engine).get_columns("secret_references")
+        }
+    finally:
+        engine.dispose()
+
+    assert profile_columns == {
+        "id",
+        "display_name",
+        "host",
+        "port",
+        "database",
+        "username",
+        "role",
+        "sslmode",
+        "created_at",
+        "updated_at",
+    }
+    assert secret_columns == {"profile_id", "reference", "created_at", "updated_at"}
 
 
 def test_local_engine_enables_sqlite_safety_pragmas(tmp_path: Path) -> None:

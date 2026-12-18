@@ -11,7 +11,7 @@ Its planned capabilities include:
 
 ## Project status
 
-Milestone 0 is complete and Milestone 1 provides a minimal desktop foundation: reproducible Python setup, XDG paths, redacted logging, local SQLite metadata with Alembic migrations, keyring-backed secret storage, a minimal Qt shell, and CI checks. Product features such as connection profiles, monitoring, comparison, synchronization, and maintenance are not implemented yet.
+Milestone 0 is complete and Milestone 1 provides a minimal desktop foundation: reproducible Python setup, XDG paths, redacted logging, local SQLite metadata with Alembic migrations, keyring-backed secret storage, a minimal Qt shell, and CI checks. Milestone 2 adds secure connection-profile management with asynchronous connection tests and permission diagnostics. Monitoring, schema comparison, synchronization, and maintenance are not implemented yet.
 
 ## Technology direction
 

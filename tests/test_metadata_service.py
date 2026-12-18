@@ -81,9 +81,11 @@ def _rows() -> CatalogRows:
                 "ordinal_position": 1,
                 "data_type": "integer",
                 "udt_name": "int4",
+                "formatted_type": "integer",
                 "is_nullable": "NO",
                 "default": None,
                 "is_generated": "NEVER",
+                "generation_expression": None,
                 "is_identity": "YES",
                 "identity_generation": "ALWAYS",
             }
@@ -154,9 +156,11 @@ def test_build_snapshot_reports_unsupported_features() -> None:
             "ordinal_position": 1,
             "data_type": "USER-DEFINED",
             "udt_name": "custom_type",
+            "formatted_type": "public.custom_type",
             "is_nullable": "YES",
             "default": None,
             "is_generated": "NEVER",
+            "generation_expression": None,
             "is_identity": "NO",
             "identity_generation": None,
         }

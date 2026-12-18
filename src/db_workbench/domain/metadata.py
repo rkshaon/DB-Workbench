@@ -36,9 +36,11 @@ class ColumnInfo:
     ordinal_position: int
     data_type: str
     udt_name: str | None
+    formatted_type: str
     is_nullable: bool
     default: str | None
     is_generated: bool
+    generation_expression: str | None
     is_identity: bool
     identity_generation: str | None
 

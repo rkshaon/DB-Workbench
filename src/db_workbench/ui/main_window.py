@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PySide6.QtGui import QAction, QCloseEvent
-from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget, QVBoxLayout, QWidget
 
 from ..config import APP_DISPLAY_NAME, APP_VERSION
+from .metadata_page import MetadataPage
 from .profiles_page import ProfilesPage
 
 if TYPE_CHECKING:
@@ -15,15 +16,16 @@ if TYPE_CHECKING:
 
 
 class MainWindow(QMainWindow):
-    """Application shell hosting the connection-profile workspace."""
+    """Application shell hosting profile and metadata workspaces."""
 
     def __init__(self, context: AppContext, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._context = context
 
         self.setWindowTitle(f"{APP_DISPLAY_NAME} {APP_VERSION}")
-        self.resize(1100, 760)
+        self.resize(1280, 820)
         self._profiles_page = ProfilesPage(context.profiles, self)
+        self._metadata_page = MetadataPage(context.profiles, self)
         self._build_central_widget()
         self._build_menu()
         self._build_status()
@@ -35,9 +37,13 @@ class MainWindow(QMainWindow):
         title = QLabel(f"{APP_DISPLAY_NAME} {APP_VERSION}", central)
         secret_storage = QLabel(self._secret_storage_text(), central)
 
+        workspace = QTabWidget(central)
+        workspace.addTab(self._profiles_page, "Connection profiles")
+        workspace.addTab(self._metadata_page, "Metadata explorer")
+
         layout.addWidget(title)
         layout.addWidget(secret_storage)
-        layout.addWidget(self._profiles_page, stretch=1)
+        layout.addWidget(workspace, stretch=1)
 
         self.setCentralWidget(central)
 
@@ -76,6 +82,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self._profiles_page.shutdown()
+        self._metadata_page.shutdown()
         super().closeEvent(event)
 
     def _exit(self) -> None:

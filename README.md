@@ -65,6 +65,7 @@ Start with [AGENTS.md](AGENTS.md), then:
 - [Security and safety](docs/security.md)
 - [Roadmap](docs/roadmap.md)
 - [Development workflow](docs/development-workflow.md)
+- [Maintenance specification](docs/maintenance-spec.md)
 - [Decision records](docs/decisions/README.md)
 
 Specialized agent guidance lives under [.agents/skills](.agents/skills/).

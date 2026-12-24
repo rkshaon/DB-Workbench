@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -38,6 +38,7 @@ def run_transfer(
     batch_size: int = 500,
     cancel_event: threading.Event | None = None,
     progress_callback: ProgressCallback | None = None,
+    resume_progress: Mapping[tuple[str, str], TableSyncProgress] | None = None,
 ) -> SyncResult:
     """Copy missing rows from source to target in bounded batches."""
 
@@ -71,9 +72,29 @@ def run_transfer(
     try:
         with source_engine.connect() as source_connection:
             for spec in preflight.ordered_tables:
-                progress = TableSyncProgress(
-                    schema=spec.schema,
-                    name=spec.name,
+                resume = (
+                    resume_progress.get((spec.schema, spec.name))
+                    if resume_progress is not None
+                    else None
+                )
+                if resume is not None and resume.state is TableSyncState.COMPLETED:
+                    results.append(resume)
+                    completed_tables += 1
+                    _emit(
+                        progress_callback,
+                        resume,
+                        len(preflight.ordered_tables),
+                        completed_tables,
+                    )
+                    continue
+
+                progress = replace(
+                    resume
+                    or TableSyncProgress(
+                        schema=spec.schema,
+                        name=spec.name,
+                        state=TableSyncState.RUNNING,
+                    ),
                     state=TableSyncState.RUNNING,
                 )
                 _emit(progress_callback, progress, len(preflight.ordered_tables), completed_tables)
@@ -87,6 +108,7 @@ def run_transfer(
                         progress_callback=progress_callback,
                         total_tables=len(preflight.ordered_tables),
                         completed_tables=completed_tables,
+                        resume=resume,
                     )
                 except Exception as exc:
                     progress = replace(
@@ -140,13 +162,14 @@ def _transfer_table(
     progress_callback: ProgressCallback | None,
     total_tables: int,
     completed_tables: int,
+    resume: TableSyncProgress | None = None,
 ) -> TableSyncProgress:
     source_table = _reflect_table(source_connection, spec)
-    last_key: tuple[object, ...] | None = None
-    rows_read = 0
-    rows_inserted = 0
-    conflicts_skipped = 0
-    batches_committed = 0
+    last_key: tuple[object, ...] | None = resume.last_committed_key if resume is not None else None
+    rows_read = resume.rows_read if resume is not None else 0
+    rows_inserted = resume.rows_inserted if resume is not None else 0
+    conflicts_skipped = resume.conflicts_skipped if resume is not None else 0
+    batches_committed = resume.batches_committed if resume is not None else 0
 
     while True:
         if cancel_event is not None and cancel_event.is_set():
@@ -158,6 +181,7 @@ def _transfer_table(
                 rows_inserted=rows_inserted,
                 conflicts_skipped=conflicts_skipped,
                 batches_committed=batches_committed,
+                last_committed_key=last_key,
             )
 
         statement = _batch_statement(source_table, spec, last_key, batch_size)
@@ -184,6 +208,7 @@ def _transfer_table(
                 rows_inserted=rows_inserted,
                 conflicts_skipped=conflicts_skipped,
                 batches_committed=batches_committed,
+                last_committed_key=last_key,
             ),
             total_tables,
             completed_tables,
@@ -200,6 +225,7 @@ def _transfer_table(
         rows_inserted=rows_inserted,
         conflicts_skipped=conflicts_skipped,
         batches_committed=batches_committed,
+        last_committed_key=last_key,
     )
 
 

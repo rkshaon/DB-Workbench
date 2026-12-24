@@ -39,6 +39,8 @@ def test_run_migrations_creates_only_local_metadata_tables(tmp_path: Path) -> No
         "app_settings",
         "connection_profiles",
         "secret_references",
+        "transfer_jobs",
+        "table_job_progress",
     }
 
 

@@ -24,6 +24,7 @@ from ..domain.data_sync import (
     SyncResult,
 )
 from ..domain.profiles import ConnectionProfile
+from ..infrastructure.job_service import JobService
 from ..infrastructure.profile_service import ProfileService
 from ..infrastructure.sync_plan import build_sync_preflight
 from .metadata_worker import MetadataTask
@@ -36,9 +37,15 @@ _PROGRESS_HEADERS = ("Table", "State", "Read", "Inserted", "Conflicts", "Batches
 class DataSyncPage(QWidget):
     """Plan and run insert-only source-to-target transfers."""
 
-    def __init__(self, profiles: ProfileService, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        profiles: ProfileService,
+        jobs: JobService,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self._profiles = profiles
+        self._jobs = jobs
         self._thread_pool = QThreadPool(self)
         self._thread_pool.setMaxThreadCount(1)
         self._preflight: SyncPreflight | None = None
@@ -151,7 +158,7 @@ class DataSyncPage(QWidget):
             target,
             selected,
             self._batch_size.value(),
-            self._profiles,
+            self._jobs,
         )
         self._sync_task.signals.progress.connect(self._show_progress)
         self._sync_task.signals.succeeded.connect(self._show_result)

@@ -22,6 +22,7 @@ class TableSyncState(StrEnum):
     PARTIAL = "partial"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +67,7 @@ class TableSyncProgress:
     conflicts_skipped: int = 0
     batches_committed: int = 0
     error: str | None = None
+    last_committed_key: tuple[object, ...] | None = None
 
     @property
     def object_path(self) -> str:

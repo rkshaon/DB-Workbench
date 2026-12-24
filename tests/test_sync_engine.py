@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from db_workbench.domain.data_sync import (
     SyncPreflight,
     SyncProgressEvent,
+    TableSyncProgress,
     TableSyncState,
     TableTransferSpec,
 )
@@ -175,7 +176,71 @@ def test_run_transfer_batches_commits_and_reports_conflicts(
     assert events[-1].table.state is TableSyncState.COMPLETED
 
 
-def test_run_transfer_cancels_at_batch_boundary(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_transfer_resumes_after_persisted_cursor(monkeypatch: pytest.MonkeyPatch) -> None:
+    source_engine = FakeEngine([[{"id": 7, "label": "g"}]])
+    target_engine = FakeEngine([])
+    seen_last_keys: list[tuple[object, ...] | None] = []
+
+    monkeypatch.setattr(
+        "db_workbench.infrastructure.sync_engine.build_sync_preflight",
+        lambda *args, **kwargs: SyncPreflight(
+            ordered_tables=(_spec(),),
+            unsupported_tables=(),
+            warnings=(),
+        ),
+    )
+    monkeypatch.setattr(
+        "db_workbench.infrastructure.sync_engine.build_connection_engine",
+        lambda profile, password, read_only=True, **kwargs: (
+            source_engine if read_only else target_engine
+        ),
+    )
+    monkeypatch.setattr(
+        "db_workbench.infrastructure.sync_engine._reflect_table",
+        lambda connection, spec: object(),
+    )
+
+    def batch_statement(
+        table: object, spec: TableTransferSpec, last_key, batch_size: int
+    ) -> object:
+        seen_last_keys.append(last_key)
+        return object()
+
+    monkeypatch.setattr(
+        "db_workbench.infrastructure.sync_engine._batch_statement",
+        batch_statement,
+    )
+    monkeypatch.setattr(
+        "db_workbench.infrastructure.sync_engine._insert_batch",
+        lambda connection, spec, rows: len(rows),
+    )
+
+    result = run_transfer(
+        _profile(ProfileRole.SOURCE, "source"),
+        None,
+        _profile(ProfileRole.TARGET, "target"),
+        None,
+        (("public", "orders"),),
+        batch_size=10,
+        resume_progress={
+            ("public", "orders"): TableSyncProgress(
+                schema="public",
+                name="orders",
+                state=TableSyncState.RUNNING,
+                rows_read=5,
+                rows_inserted=4,
+                conflicts_skipped=1,
+                batches_committed=1,
+                last_committed_key=(5,),
+            )
+        },
+    )
+
+    assert result.ok is True
+    assert seen_last_keys == [(5,)]
+    assert result.table_results[0].rows_read == 6
+    assert result.table_results[0].rows_inserted == 5
+    assert result.table_results[0].conflicts_skipped == 1
     batches = [
         [{"id": 1, "label": "a"}],
         [{"id": 2, "label": "b"}],

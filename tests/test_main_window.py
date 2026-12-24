@@ -72,6 +72,7 @@ def test_main_window_reports_unavailable_secret_storage(
         secret_store=UnavailableSecretStore(),
         profiles=context.profiles,
         jobs=context.jobs,
+        maintenance=context.maintenance,
         engine=context.engine,
     )
     window = MainWindow(context)

@@ -11,7 +11,7 @@ Its planned capabilities include:
 
 ## Project status
 
-Milestone 0 is complete and Milestone 1 provides a minimal desktop foundation: reproducible Python setup, XDG paths, redacted logging, local SQLite metadata with Alembic migrations, keyring-backed secret storage, a minimal Qt shell, and CI checks. Milestone 2 adds secure connection-profile management with asynchronous connection tests and permission diagnostics. Milestone 3 adds a read-only metadata explorer. Milestone 4 adds read-only source-to-target schema comparison and additive change-plan previews. Milestone 5 adds explicitly approved, revalidated additive schema application. Data synchronization and maintenance are not implemented yet.
+Milestone 0 is complete and Milestone 1 provides a minimal desktop foundation: reproducible Python setup, XDG paths, redacted logging, local SQLite metadata with Alembic migrations, keyring-backed secret storage, a minimal Qt shell, and CI checks. Milestone 2 adds secure connection-profile management with asynchronous connection tests and permission diagnostics. Milestone 3 adds a read-only metadata explorer. Milestone 4 adds read-only source-to-target schema comparison and additive change-plan previews. Milestone 5 adds explicitly approved, revalidated additive schema application. Milestone 6 adds insert-only data synchronization with bounded batches, stable-key validation, dependency ordering, and safe cancellation. Persistent transfer jobs and maintenance are not implemented yet.
 
 ## Technology direction
 

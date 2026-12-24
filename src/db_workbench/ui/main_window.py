@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QTabWidget, QVBo
 
 from ..config import APP_DISPLAY_NAME, APP_VERSION
 from .data_sync_page import DataSyncPage
+from .jobs_page import JobsPage
 from .metadata_page import MetadataPage
 from .profiles_page import ProfilesPage
 from .schema_comparison_page import SchemaComparisonPage
@@ -29,7 +30,8 @@ class MainWindow(QMainWindow):
         self._profiles_page = ProfilesPage(context.profiles, self)
         self._metadata_page = MetadataPage(context.profiles, self)
         self._schema_comparison_page = SchemaComparisonPage(context.profiles, self)
-        self._data_sync_page = DataSyncPage(context.profiles, self)
+        self._data_sync_page = DataSyncPage(context.profiles, context.jobs, self)
+        self._jobs_page = JobsPage(context.jobs, self)
         self._build_central_widget()
         self._build_menu()
         self._build_status()
@@ -46,6 +48,7 @@ class MainWindow(QMainWindow):
         workspace.addTab(self._metadata_page, "Metadata explorer")
         workspace.addTab(self._schema_comparison_page, "Schema comparison")
         workspace.addTab(self._data_sync_page, "Data sync")
+        workspace.addTab(self._jobs_page, "Jobs")
 
         layout.addWidget(title)
         layout.addWidget(secret_storage)
@@ -91,6 +94,7 @@ class MainWindow(QMainWindow):
         self._metadata_page.shutdown()
         self._schema_comparison_page.shutdown()
         self._data_sync_page.shutdown()
+        self._jobs_page.shutdown()
         super().closeEvent(event)
 
     def _exit(self) -> None:

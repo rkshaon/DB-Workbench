@@ -16,6 +16,8 @@ from .config import (
     APP_VERSION,
     DEFAULT_LOG_LEVEL,
 )
+from .infrastructure.job_repository import JobRepository
+from .infrastructure.job_service import JobService
 from .infrastructure.local_db import create_local_engine, initialize_local_database
 from .infrastructure.profile_repository import ProfileRepository
 from .infrastructure.profile_service import ProfileService
@@ -35,6 +37,7 @@ class AppContext:
     database_path: Path
     secret_store: SecretStore
     profiles: ProfileService
+    jobs: JobService
     engine: Engine
 
 
@@ -47,6 +50,8 @@ def bootstrap() -> AppContext:
     engine = create_local_engine(database_path)
     secret_store = KeyringSecretStore()
     profiles = ProfileService(ProfileRepository(engine), secret_store)
+    jobs = JobService(JobRepository(engine), profiles)
+    jobs.mark_interrupted_jobs()
     if not secret_store.is_available():
         logger.warning("Secure secret storage is unavailable; secret operations are disabled.")
     logger.info("Starting %s %s", APP_DISPLAY_NAME, APP_VERSION)
@@ -55,6 +60,7 @@ def bootstrap() -> AppContext:
         database_path=database_path,
         secret_store=secret_store,
         profiles=profiles,
+        jobs=jobs,
         engine=engine,
     )
 

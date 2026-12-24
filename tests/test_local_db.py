@@ -41,6 +41,7 @@ def test_run_migrations_creates_only_local_metadata_tables(tmp_path: Path) -> No
         "secret_references",
         "transfer_jobs",
         "table_job_progress",
+        "maintenance_audits",
     }
 
 

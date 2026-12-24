@@ -19,6 +19,8 @@ from .config import (
 from .infrastructure.job_repository import JobRepository
 from .infrastructure.job_service import JobService
 from .infrastructure.local_db import create_local_engine, initialize_local_database
+from .infrastructure.maintenance_repository import MaintenanceRepository
+from .infrastructure.maintenance_service import MaintenanceService
 from .infrastructure.profile_repository import ProfileRepository
 from .infrastructure.profile_service import ProfileService
 from .infrastructure.secrets import KeyringSecretStore, SecretStore
@@ -38,6 +40,7 @@ class AppContext:
     secret_store: SecretStore
     profiles: ProfileService
     jobs: JobService
+    maintenance: MaintenanceService
     engine: Engine
 
 
@@ -51,6 +54,7 @@ def bootstrap() -> AppContext:
     secret_store = KeyringSecretStore()
     profiles = ProfileService(ProfileRepository(engine), secret_store)
     jobs = JobService(JobRepository(engine), profiles)
+    maintenance = MaintenanceService(profiles, MaintenanceRepository(engine))
     jobs.mark_interrupted_jobs()
     if not secret_store.is_available():
         logger.warning("Secure secret storage is unavailable; secret operations are disabled.")
@@ -61,6 +65,7 @@ def bootstrap() -> AppContext:
         secret_store=secret_store,
         profiles=profiles,
         jobs=jobs,
+        maintenance=maintenance,
         engine=engine,
     )
 

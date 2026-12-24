@@ -30,6 +30,7 @@ def test_bootstrap_prepares_logging_and_local_metadata(temp_home: Path) -> None:
             "secret_references",
             "transfer_jobs",
             "table_job_progress",
+            "maintenance_audits",
         }
     finally:
         engine.dispose()

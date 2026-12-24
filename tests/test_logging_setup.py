@@ -6,6 +6,7 @@ from db_workbench.logging_setup import (
     configure_logging,
     redact,
     resolve_log_level,
+    safe_exception_message,
     shutdown_logging,
 )
 from db_workbench.paths import AppPaths
@@ -56,6 +57,13 @@ def test_keeps_non_sensitive_text() -> None:
     text = "loaded 10 rows from public.orders"
 
     assert redact(text) == text
+
+
+def test_safe_exception_message_redacts_and_falls_back() -> None:
+    assert safe_exception_message(RuntimeError("password=hunter2"), "failed") == (
+        "password=<redacted>"
+    )
+    assert safe_exception_message(RuntimeError(""), "failed") == "failed"
 
 
 def test_formatter_redacts_exception_messages() -> None:

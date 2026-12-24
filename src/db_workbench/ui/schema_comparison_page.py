@@ -23,6 +23,7 @@ from ..domain.schema_comparison import SchemaComparison, SchemaDifference
 from ..infrastructure.profile_service import ProfileService
 from ..infrastructure.schema_apply import apply_schema_changes
 from ..infrastructure.schema_compare import compare_profiles
+from .accessibility import describe_widget
 from .metadata_worker import MetadataTask
 
 
@@ -82,7 +83,25 @@ class SchemaComparisonPage(QWidget):
         layout.addWidget(self._fingerprint_label)
         layout.addWidget(splitter, stretch=1)
 
+        self._apply_accessibility()
         self._load_profiles()
+
+    def _apply_accessibility(self) -> None:
+        describe_widget(self._source_combo, "Schema source", "Read-only source profile.")
+        describe_widget(self._target_combo, "Schema target", "Target profile for approved changes.")
+        describe_widget(
+            self._differences, "Schema differences", "Classified source-to-target differences."
+        )
+        describe_widget(self._plan, "Plan preview", "Preview-only additive plan.")
+        describe_widget(
+            self._unsupported, "Unsupported differences", "Differences requiring manual review."
+        )
+        describe_widget(
+            self._compare_button, "Compare schemas", "Compare source and target schemas."
+        )
+        describe_widget(
+            self._apply_button, "Apply approved plan", "Apply only after explicit approval."
+        )
 
     def compare(self) -> None:
         source = self._selected_profile(self._source_combo)

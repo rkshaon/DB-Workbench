@@ -65,15 +65,35 @@ def _profile() -> ConnectionProfile:
     )
 
 
-def test_build_connection_engine_hides_password_and_sets_read_only_options() -> None:
-    engine = build_connection_engine(_profile(), "hunter2")
+def test_build_connection_engine_hides_password_and_sets_read_only_options(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: list[dict[str, object]] = []
+
+    def fake_create_engine(url: object, **kwargs: object) -> FakeEngine:
+        captured.append({"url": url, "connect_args": kwargs.get("connect_args")})
+        return FakeEngine()
+
+    monkeypatch.setattr(
+        "db_workbench.infrastructure.postgres.create_engine",
+        fake_create_engine,
+    )
+
+    read_only_engine = build_connection_engine(_profile(), "hunter2")
+    write_engine = build_connection_engine(_profile(), "hunter2", read_only=False)
 
     try:
-        assert "postgresql+psycopg://" in str(engine.url)
-        assert "hunter2" not in str(engine.url)
-        assert engine.url.query["sslmode"] == "require"
+        assert "hunter2" not in str(captured[0]["url"])
+        assert captured[0]["url"].query["sslmode"] == "require"  # type: ignore[union-attr]
+        read_only_args = captured[0]["connect_args"]
+        write_args = captured[1]["connect_args"]
+        assert isinstance(read_only_args, dict)
+        assert isinstance(write_args, dict)
+        assert read_only_args["options"] == "-c default_transaction_read_only=on"
+        assert "options" not in write_args
     finally:
-        engine.dispose()
+        read_only_engine.dispose()
+        write_engine.dispose()
 
 
 def test_permission_diagnostics_reports_privilege_warnings() -> None:

@@ -60,6 +60,12 @@ def redact(text: str) -> str:
     return _KEY_VALUE_PATTERN.sub(r"\g<key>=" + _REDACTED, redacted)
 
 
+def safe_exception_message(exc: BaseException, fallback: str) -> str:
+    """Return a user-safe error message without credential leakage."""
+
+    return redact(str(exc)) or fallback
+
+
 class RedactingFormatter(logging.Formatter):
     """Formatter that strips credential-bearing text from formatted records."""
 

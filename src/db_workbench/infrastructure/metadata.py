@@ -21,7 +21,7 @@ from ..domain.metadata import (
 )
 from ..domain.permissions import PermissionDiagnostics
 from ..domain.profiles import ConnectionProfile
-from ..logging_setup import redact
+from ..logging_setup import safe_exception_message
 from .postgres import build_connection_engine
 
 _SUPPORTED_RELATION_KINDS = {
@@ -69,7 +69,7 @@ def load_metadata(
         with engine.connect() as connection:
             rows = _fetch_catalog_rows(connection)
     except Exception as exc:
-        raise RuntimeError(redact(str(exc)) or "Unable to load metadata") from None
+        raise RuntimeError(safe_exception_message(exc, "Unable to load metadata")) from None
     finally:
         if engine is not None:
             engine.dispose()
@@ -108,7 +108,7 @@ def exact_row_count(
     except UnsupportedFeatureError:
         raise
     except Exception as exc:
-        raise RuntimeError(redact(str(exc)) or "Unable to count rows") from None
+        raise RuntimeError(safe_exception_message(exc, "Unable to count rows")) from None
     finally:
         if engine is not None:
             engine.dispose()

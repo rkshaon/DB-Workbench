@@ -26,6 +26,7 @@ from ..domain.maintenance import (
 from ..domain.profiles import ConnectionProfile
 from ..infrastructure.maintenance_service import MaintenanceService
 from ..infrastructure.profile_service import ProfileService
+from .accessibility import describe_widget
 from .maintenance_worker import MaintenanceTask
 from .metadata_worker import MetadataTask
 
@@ -92,7 +93,24 @@ class MaintenancePage(QWidget):
         self._load_button.clicked.connect(self.load_tables)
         self._start_button.clicked.connect(self.run_maintenance)
         self._cancel_button.clicked.connect(self.cancel_maintenance)
+        self._apply_accessibility()
         self._load_profiles()
+
+    def _apply_accessibility(self) -> None:
+        describe_widget(self._target_combo, "Maintenance target", "Target connection profile.")
+        describe_widget(
+            self._operation_combo, "Maintenance operation", "Approved ANALYZE or VACUUM operation."
+        )
+        describe_widget(
+            self._tables, "Maintenance tables", "Select tables for the approved operation."
+        )
+        describe_widget(self._progress, "Maintenance progress", "Per-table maintenance progress.")
+        describe_widget(
+            self._start_button, "Run maintenance", "Run the selected approved operation."
+        )
+        describe_widget(
+            self._cancel_button, "Cancel maintenance", "Cancel after the current safe boundary."
+        )
 
     def load_tables(self) -> None:
         target = self._selected_target()

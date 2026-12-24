@@ -27,6 +27,7 @@ from ..domain.profiles import ConnectionProfile
 from ..infrastructure.job_service import JobService
 from ..infrastructure.profile_service import ProfileService
 from ..infrastructure.sync_plan import build_sync_preflight
+from .accessibility import describe_widget
 from .metadata_worker import MetadataTask
 from .sync_worker import SyncTask
 
@@ -96,7 +97,24 @@ class DataSyncPage(QWidget):
         self._load_button.clicked.connect(self.load_tables)
         self._start_button.clicked.connect(self.start_sync)
         self._cancel_button.clicked.connect(self.cancel_sync)
+        self._apply_accessibility()
         self._load_profiles()
+
+    def _apply_accessibility(self) -> None:
+        describe_widget(
+            self._source_combo, "Source profile", "Read-only source connection profile."
+        )
+        describe_widget(
+            self._target_combo,
+            "Target profile",
+            "Target connection profile for insert-only writes.",
+        )
+        describe_widget(self._tables, "Transfer tables", "Select tables to transfer.")
+        describe_widget(self._progress, "Transfer progress", "Per-table transfer progress.")
+        describe_widget(self._start_button, "Start sync", "Start insert-only synchronization.")
+        describe_widget(
+            self._cancel_button, "Cancel sync", "Cancel after the current safe batch boundary."
+        )
 
     def load_tables(self) -> None:
         source = self._selected_profile(self._source_combo)

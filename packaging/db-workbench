@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+export DB_WORKBENCH_MIGRATIONS_DIR="/opt/db-workbench/migrations"
+exec "/opt/db-workbench/db-workbench" "$@"

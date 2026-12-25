@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=DB Workbench
+GenericName=PostgreSQL Workbench
+Comment=Inspect, compare, synchronize, and maintain PostgreSQL databases.
+Exec=/usr/bin/db-workbench
+Icon=db-workbench
+Terminal=false
+Categories=Development;Database;
+StartupNotify=true
+StartupWMClass=db-workbench

@@ -1,6 +1,15 @@
 # Linux Release Readiness
 
-Status: draft checklist for Milestone 11. No packaging decision is approved by this document.
+Status: approved for Milestone 11 packaging implementation.
+
+## Approved defaults
+
+- Target: Ubuntu 24.04 x86_64 only.
+- Format: PyInstaller one-dir bundled into a `.deb`.
+- Bundling: bundle Python, PySide6/Qt, and psycopg/libpq; use system keyring/Secret Service.
+- PostgreSQL compatibility: support and test PostgreSQL 16–18.
+- Release artifacts: `.deb`, source archive, SHA-256 checksums, and release notes.
+- Signing is deferred.
 
 ## Runtime and compatibility
 
@@ -46,11 +55,19 @@ Status: draft checklist for Milestone 11. No packaging decision is approved by t
 
 ## Required approvals
 
-Before packaging implementation, approve:
+The following decisions are approved for Milestone 11:
 
-1. Supported distributions and architectures.
-2. Package format and bundle strategy.
-3. PostgreSQL compatibility range.
-4. Keyring/Secret Service expectations.
-5. Backup/recovery documentation scope.
-6. Release signing and checksum process.
+1. Ubuntu 24.04 x86_64.
+2. PyInstaller one-dir bundled into a `.deb`.
+3. Bundle Python, PySide6/Qt, and psycopg/libpq; use system keyring/Secret Service.
+4. PostgreSQL 16–18 compatibility target.
+5. `.deb`, source archive, SHA-256 checksums, and release notes.
+6. Signing is deferred.
+
+Remaining release tasks:
+
+- Build and test the package on a clean Ubuntu 24.04 x86_64 system.
+- Verify desktop integration and packaged migrations.
+- Verify keyring/Secret Service behavior.
+- Run the PostgreSQL compatibility matrix.
+- Publish checksums and release notes.

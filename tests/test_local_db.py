@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from sqlalchemy import inspect, text
 
 from db_workbench.infrastructure.local_db import (
@@ -140,4 +141,17 @@ def test_initialize_local_database_uses_xdg_data_path(tmp_path: Path) -> None:
     database_path = initialize_local_database(app_paths)
 
     assert database_path == default_database_path(app_paths)
+    assert database_path.is_file()
+
+
+def test_initialize_local_database_accepts_packaged_migrations_env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    migrations_dir = Path(__file__).resolve().parents[1] / "migrations"
+    monkeypatch.setenv("DB_WORKBENCH_MIGRATIONS_DIR", str(migrations_dir))
+    app_paths = _app_paths(tmp_path)
+
+    database_path = initialize_local_database(app_paths)
+
     assert database_path.is_file()

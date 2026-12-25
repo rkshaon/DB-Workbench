@@ -1,0 +1,11 @@
+Package: db-workbench
+Version: 0.1.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: DB Workbench maintainers <rkshaon.ist@gmail.com>
+Homepage: https://github.com/rkshaon/DB-Workbench
+Depends: libsecret-1-0
+Description: Local PostgreSQL workbench desktop application
+ DB Workbench is a Linux desktop utility for inspecting, comparing,
+ synchronizing, and explicitly maintaining PostgreSQL databases.

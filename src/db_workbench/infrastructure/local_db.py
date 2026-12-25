@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,13 @@ def create_session_factory(engine: Engine) -> sessionmaker[Session]:
 
 
 def _find_migrations_dir() -> Path:
+    configured = os.environ.get("DB_WORKBENCH_MIGRATIONS_DIR", "").strip()
+    if configured:
+        candidate = Path(configured).expanduser()
+        if (candidate / "env.py").is_file():
+            return candidate
+        raise RuntimeError("Configured migrations directory is invalid")
+
     current = Path(__file__).resolve()
     for parent in current.parents:
         candidate = parent / "migrations"
